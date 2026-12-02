@@ -1,152 +1,170 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#101827">
-<title>HabitFlow</title>
-<style>
-*{box-sizing:border-box}
-body{
- margin:0;background:#101827;color:#f8fafc;
- font-family:Arial,sans-serif;padding:24px 16px;
-}
-.app{max-width:480px;margin:auto}
-header{display:flex;justify-content:space-between;align-items:center}
-h1{font-size:27px;margin:8px 0}
-small,.muted{color:#94a3b8}
-.card{
- background:#1e293b;padding:20px;border-radius:18px;
- margin:20px 0;
-}
-.progress{
- height:10px;background:#334155;border-radius:20px;
- overflow:hidden;margin-top:14px
-}
-#bar{height:100%;width:0;background:#34d399;transition:.3s}
-input{
- width:100%;padding:14px;border:1px solid #475569;
- border-radius:10px;background:#0f172a;color:white;
- margin:8px 0
-}
-button{
- padding:12px 15px;border:0;border-radius:10px;
- background:#34d399;color:#052e24;font-weight:bold;
- cursor:pointer
-}
-.add{width:100%}
-.habit{
- display:flex;align-items:center;gap:12px;
- background:#1e293b;padding:15px;border-radius:13px;
- margin:10px 0
-}
-.habit input{width:21px;height:21px;accent-color:#34d399}
-.habit span{flex:1}
-.habit.done span{text-decoration:line-through;color:#94a3b8}
-.delete{background:#475569;color:white;padding:8px}
-footer{text-align:center;color:#94a3b8;margin-top:30px}
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#101827">
+  <title>HabitFlow – Daily Habit Tracker</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; padding: 24px 16px; min-height: 100vh;
+      background: #101827; color: #f8fafc;
+      font-family: Arial, Helvetica, sans-serif;
+    }
+    .app { max-width: 480px; margin: 0 auto; }
+    header { display: flex; justify-content: space-between; align-items: center; }
+    h1 { font-size: 28px; margin: 8px 0; }
+    h2 { margin: 12px 0; }
+    h3 { margin: 0 0 14px; }
+    small, .muted { color: #94a3b8; }
+    .card { background: #1e293b; padding: 20px; border-radius: 18px; margin: 20px 0; }
+    .progress { height: 10px; background: #334155; border-radius: 20px; overflow: hidden; margin-top: 14px; }
+    #bar { height: 100%; width: 0; background: #34d399; transition: width .25s ease; }
+    input[type="text"] {
+      width: 100%; padding: 14px; border: 1px solid #475569;
+      border-radius: 10px; background: #0f172a; color: white; margin: 8px 0;
+      font-size: 16px;
+    }
+    button { padding: 12px 15px; border: 0; border-radius: 10px; background: #34d399; color: #052e24; font-weight: bold; cursor: pointer; }
+    button:focus-visible, input:focus-visible { outline: 2px solid #a7f3d0; outline-offset: 2px; }
+    .add { width: 100%; }
+    .habit { display: flex; align-items: center; gap: 12px; background: #1e293b; padding: 15px; border-radius: 13px; margin: 10px 0; }
+    .habit input { width: 21px; height: 21px; accent-color: #34d399; }
+    .habit span { flex: 1; overflow-wrap: anywhere; }
+    .habit.done span { text-decoration: line-through; color: #94a3b8; }
+    .delete { background: #475569; color: white; padding: 8px 12px; }
+    footer { text-align: center; color: #94a3b8; margin-top: 30px; font-size: 13px; }
+  </style>
 </head>
 <body>
-<div class="app">
-<header>
- <div>
-  <h1>🌱 HabitFlow</h1>
-  <small>Build better habits, every day.</small>
- </div>
- <span>✨</span>
-</header>
+  <main class="app">
+    <header>
+      <div>
+        <h1>🌱 HabitFlow</h1>
+        <small>Build better habits, every day.</small>
+      </div>
+      <span aria-hidden="true">✨</span>
+    </header>
 
-<div class="card">
- <small>TODAY'S PROGRESS</small>
- <h2 id="percentage">0%</h2>
- <div class="progress"><div id="bar"></div></div>
- <p class="muted" id="count">0 of 0 completed</p>
-</div>
+    <section class="card" aria-label="Today's progress">
+      <small>TODAY'S PROGRESS</small>
+      <h2 id="percentage">0%</h2>
+      <div class="progress"><div id="bar"></div></div>
+      <p class="muted" id="count">0 of 0 completed</p>
+    </section>
 
-<h3>My Daily Habits</h3>
-<div id="habits"></div>
+    <section>
+      <h3>My Daily Habits</h3>
+      <div id="habits"></div>
+    </section>
 
-<div class="card">
- <h3>Add a new habit +</h3>
- <input id="habitName" placeholder="Example: Read 10 pages">
- <button class="add" onclick="addHabit()">Add Habit</button>
-</div>
+    <section class="card">
+      <h3>Add a new habit +</h3>
+      <form id="habitForm">
+        <input id="habitName" type="text" placeholder="Example: Read 10 pages" maxlength="80" autocomplete="off" aria-label="New habit name">
+        <button class="add" type="submit">Add Habit</button>
+      </form>
+    </section>
 
-<footer>Made with ❤️ using HabitFlow</footer>
-</div>
+    <footer>Made with ❤️ using HabitFlow</footer>
+  </main>
 
-<script>
-let habits = JSON.parse(localStorage.getItem("habits")) || [
- {id:1,name:"Drink enough water",done:false},
- {id:2,name:"Study for one hour",done:false},
- {id:3,name:"Read 10 pages",done:false},
- {id:4,name:"Daily exercise",done:false},
- {id:5,name:"Sleep on time",done:false}
-];
+  <script>
+    const STORAGE_KEY = 'habitflow-habits-v1';
+    const defaultHabits = [
+      { id: 1, name: 'Drink enough water', done: false },
+      { id: 2, name: 'Study for one hour', done: false },
+      { id: 3, name: 'Read 10 pages', done: false },
+      { id: 4, name: 'Daily exercise', done: false },
+      { id: 5, name: 'Sleep on time', done: false }
+    ];
 
-function save(){
- localStorage.setItem("habits",JSON.stringify(habits));
- render();
-}
+    function loadHabits() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        return saved ? JSON.parse(saved) : defaultHabits;
+      } catch (error) {
+        return defaultHabits;
+      }
+    }
 
-function addHabit(){
- const input=document.getElementById("habitName");
- const name=input.value.trim();
- if(!name){alert("Please enter a habit!");return;}
- habits.push({id:Date.now(),name:name,done:false});
- input.value="";
- save();
-}
+    let habits = loadHabits();
 
-function toggleHabit(id){
- habits=habits.map(h=>h.id===id?{...h,done:!h.done}:h);
- save();
-}
+    function save() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(habits));
+      } catch (error) {
+        alert('Your browser could not save the habits.');
+      }
+      render();
+    }
 
-function deleteHabit(id){
- habits=habits.filter(h=>h.id!==id);
- save();
-}
+    function addHabit(name) {
+      const cleanName = name.trim();
+      if (!cleanName) return;
+      habits.push({ id: Date.now(), name: cleanName, done: false });
+      save();
+    }
 
-function render(){
- const list=document.getElementById("habits");
- list.innerHTML="";
+    function toggleHabit(id) {
+      habits = habits.map(habit => habit.id === id ? { ...habit, done: !habit.done } : habit);
+      save();
+    }
 
- habits.forEach(h=>{
-  const item=document.createElement("div");
-  item.className="habit"+(h.done?" done":"");
+    function deleteHabit(id) {
+      habits = habits.filter(habit => habit.id !== id);
+      save();
+    }
 
-  const check=document.createElement("input");
-  check.type="checkbox";
-  check.checked=h.done;
-  check.addEventListener("change",()=>toggleHabit(h.id));
+    function render() {
+      const list = document.getElementById('habits');
+      list.replaceChildren();
 
-  const name=document.createElement("span");
-  name.textContent=h.name;
+      habits.forEach(habit => {
+        const item = document.createElement('div');
+        item.className = 'habit' + (habit.done ? ' done' : '');
 
-  const del=document.createElement("button");
-  del.className="delete";
-  del.textContent="×";
-  del.setAttribute("aria-label","Delete "+h.name);
-  del.addEventListener("click",()=>deleteHabit(h.id));
+        const checkbox = document.createElement('input');
+        checkbox.type = 'checkbox';
+        checkbox.checked = Boolean(habit.done);
+        checkbox.setAttribute('aria-label', 'Mark ' + habit.name + ' complete');
+        checkbox.addEventListener('change', () => toggleHabit(habit.id));
 
-  item.append(check,name,del);
-  list.appendChild(item);
- });
+        const name = document.createElement('span');
+        name.textContent = habit.name;
 
- const completed=habits.filter(h=>h.done).length;
- const percent=habits.length?
-  Math.round(completed/habits.length*100):0;
+        const remove = document.createElement('button');
+        remove.className = 'delete';
+        remove.type = 'button';
+        remove.textContent = '×';
+        remove.setAttribute('aria-label', 'Delete ' + habit.name);
+        remove.addEventListener('click', () => deleteHabit(habit.id));
 
- document.getElementById("percentage").textContent=percent+"%";
- document.getElementById("bar").style.width=percent+"%";
- document.getElementById("count").textContent=
-  completed+" of "+habits.length+" completed";
-}
+        item.append(checkbox, name, remove);
+        list.appendChild(item);
+      });
 
-render();
-</script>
+      const completed = habits.filter(habit => habit.done).length;
+      const percentage = habits.length ? Math.round(completed / habits.length * 100) : 0;
+      document.getElementById('percentage').textContent = percentage + '%';
+      document.getElementById('bar').style.width = percentage + '%';
+      document.getElementById('count').textContent = completed + ' of ' + habits.length + ' completed';
+    }
+
+    document.getElementById('habitForm').addEventListener('submit', event => {
+      event.preventDefault();
+      const input = document.getElementById('habitName');
+      if (!input.value.trim()) {
+        input.focus();
+        return;
+      }
+      addHabit(input.value);
+      input.value = '';
+      input.focus();
+    });
+
+    render();
+  </script>
 </body>
 </html>
