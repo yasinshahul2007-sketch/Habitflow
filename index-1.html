@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#101827">
+  <title>HabitFlow – Daily Habit Tracker</title>
+  <style>
+    *{box-sizing:border-box} body{margin:0;padding:22px 16px 36px;min-height:100vh;background:#101827;color:#f8fafc;font-family:Arial,Helvetica,sans-serif}
+    .app{max-width:480px;margin:auto} header{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px} h1{font-size:28px;margin:6px 0} h2{margin:10px 0} h3{margin:0 0 14px} small,.muted,.hint{color:#94a3b8}.muted{font-size:14px}
+    .card{background:#1e293b;padding:18px;border-radius:18px;margin:16px 0}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.stat{background:#1e293b;padding:15px;border-radius:15px}.stat strong{display:block;font-size:25px;margin-top:6px;color:#6ee7b7}
+    .progress{height:10px;background:#334155;border-radius:20px;overflow:hidden;margin-top:12px}#bar{height:100%;width:0;background:#34d399;transition:width .25s}
+    input[type=text],input[type=time]{width:100%;padding:13px;border:1px solid #475569;border-radius:10px;background:#0f172a;color:white;margin:7px 0 12px;font-size:16px}
+    button{padding:12px 14px;border:0;border-radius:10px;background:#34d399;color:#052e24;font-weight:bold;cursor:pointer}button:focus-visible,input:focus-visible{outline:2px solid #a7f3d0;outline-offset:2px}.wide{width:100%}.secondary{background:#334155;color:#e2e8f0}.delete{background:#475569;color:white;padding:8px 11px}
+    .habit{display:flex;align-items:center;gap:11px;background:#1e293b;padding:13px;border-radius:13px;margin:9px 0}.habit input{width:21px;height:21px;accent-color:#34d399;flex-shrink:0}.habit span{flex:1;overflow-wrap:anywhere}.habit.done span{text-decoration:line-through;color:#94a3b8}
+    .chart{display:flex;align-items:end;gap:8px;height:132px;padding:12px 2px 0}.day{flex:1;display:flex;flex-direction:column;align-items:center;gap:7px;height:100%;justify-content:end}.track{height:92px;width:100%;background:#334155;border-radius:8px 8px 3px 3px;display:flex;align-items:end;overflow:hidden}.fill{width:100%;background:#34d399;border-radius:8px 8px 3px 3px;min-height:2px}.day small{font-size:11px}.day b{font-size:11px;color:#cbd5e1}
+    .row{display:flex;gap:9px;align-items:center}.row>*{flex:1}.hint{font-size:12px;line-height:1.45}.notice{padding:11px;border-radius:10px;background:#0f172a;color:#cbd5e1;font-size:13px;line-height:1.5;margin-top:10px}footer{text-align:center;color:#94a3b8;margin-top:26px;font-size:12px}
+  </style>
+</head>
+<body>
+<main class="app">
+  <header><div><h1>🌱 HabitFlow</h1><small>Build better habits, every day.</small></div><span aria-hidden="true">✨</span></header>
+
+  <section class="card" aria-label="Today's progress">
+    <small>TODAY'S PROGRESS</small><h2 id="percentage">0%</h2><div class="progress"><div id="bar"></div></div>
+    <p class="muted" id="count">0 of 0 completed</p>
+  </section>
+
+  <section class="grid" aria-label="Habit statistics">
+    <div class="stat"><small>🔥 CURRENT STREAK</small><strong id="streak">0 days</strong><small class="hint">Consecutive days with all habits completed</small></div>
+    <div class="stat"><small>🏆 THIS WEEK</small><strong id="weekTotal">0%</strong><small class="hint">Average daily completion</small></div>
+  </section>
+
+  <section class="card"><h3>📊 Weekly progress</h3><div class="chart" id="weeklyChart" aria-label="Weekly habit completion chart"></div><p class="hint">Bars show the percentage of your habits completed each day.</p></section>
+
+  <section><h3>My Daily Habits</h3><div id="habits"></div></section>
+
+  <section class="card">
+    <h3>➕ Add a new habit</h3>
+    <form id="habitForm"><input id="habitName" type="text" placeholder="Example: Read 10 pages" maxlength="80" autocomplete="off" aria-label="New habit name"><button class="wide" type="submit">Add Habit</button></form>
+  </section>
+
+  <section class="card">
+    <h3>⏰ Daily reminder</h3>
+    <label class="hint" for="reminderTime">Choose a reminder time</label>
+    <input id="reminderTime" type="time" value="19:00">
+    <button class="wide" id="reminderButton" type="button">Enable browser reminder</button>
+    <p class="hint" id="reminderStatus">Reminder notifications work while HabitFlow is open in your browser. Your browser may ask for permission.</p>
+    <div class="notice">Tip: For reliable reminders, keep the app open. Browser notifications may not appear if the browser or phone restricts background activity.</div>
+  </section>
+
+  <section class="card">
+    <h3>⚙️ Data & progress</h3>
+    <p class="hint">Your habits and completion history are saved in this browser on this device.</p>
+    <button class="secondary wide" id="exportButton" type="button">Export my habit data</button>
+  </section>
+  <footer>Made with ❤️ using HabitFlow · Your progress stays on this device</footer>
+</main>
+<script>
+const STORAGE_KEY='habitflow-data-v2';
+const todayKey=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+const dateOffset=(offset)=>{const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()+offset);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+const defaults=[{id:1,name:'Drink enough water',completedDates:[]},{id:2,name:'Study for one hour',completedDates:[]},{id:3,name:'Read 10 pages',completedDates:[]},{id:4,name:'Daily exercise',completedDates:[]},{id:5,name:'Sleep on time',completedDates:[]}];
+function loadData(){try{const raw=localStorage.getItem(STORAGE_KEY);if(raw){const data=JSON.parse(raw);return {habits:Array.isArray(data.habits)?data.habits.map(h=>({...h,completedDates:Array.isArray(h.completedDates)?h.completedDates:(h.done?[todayKey()]:[])})):defaults,reminderTime:data.reminderTime||'19:00'};}
+// Import the first version's habits, if present.
+const old=localStorage.getItem('habitflow-habits-v1');if(old){const parsed=JSON.parse(old);return {habits:parsed.map(h=>({id:h.id,name:h.name,completedDates:h.done?[todayKey()]:[]})),reminderTime:'19:00'};}
+}catch(e){}return {habits:defaults.map(h=>({...h,completedDates:[]})),reminderTime:'19:00'};}
+let data=loadData(),habits=data.habits;
+function persist(){try{localStorage.setItem(STORAGE_KEY,JSON.stringify({habits,reminderTime:data.reminderTime}));}catch(e){alert('Could not save data in this browser.');}render();}
+function isDone(h,date=todayKey()){return h.completedDates.includes(date)}
+function toggleHabit(id){const h=habits.find(x=>x.id===id);if(!h)return;const day=todayKey();h.completedDates=isDone(h,day)?h.completedDates.filter(x=>x!==day):[...h.completedDates,day];persist();}
+function addHabit(name){const clean=name.trim();if(!clean)return;if(habits.some(h=>h.name.toLowerCase()===clean.toLowerCase())){alert('That habit already exists.');return;}habits.push({id:Date.now(),name:clean,completedDates:[]});persist();}
+function deleteHabit(id){if(!confirm('Delete this habit and its saved history?'))return;habits=habits.filter(h=>h.id!==id);persist();}
+function completionFor(date){if(!habits.length)return 0;return Math.round(habits.filter(h=>isDone(h,date)).length/habits.length*100);}
+function currentStreak(){if(!habits.length)return 0;let streak=0;for(let i=0;i<3650;i++){const key=dateOffset(-i);if(completionFor(key)===100)streak++;else break;}return streak;}
+function render(){const list=document.getElementById('habits');list.replaceChildren();const completed=habits.filter(h=>isDone(h)).length;const pct=habits.length?Math.round(completed/habits.length*100):0;
+ habits.forEach(h=>{const item=document.createElement('div');item.className='habit'+(isDone(h)?' done':'');const check=document.createElement('input');check.type='checkbox';check.checked=isDone(h);check.setAttribute('aria-label','Mark '+h.name+' complete');check.addEventListener('change',()=>toggleHabit(h.id));const name=document.createElement('span');name.textContent=h.name;const remove=document.createElement('button');remove.className='delete';remove.type='button';remove.textContent='×';remove.setAttribute('aria-label','Delete '+h.name);remove.addEventListener('click',()=>deleteHabit(h.id));item.append(check,name,remove);list.append(item);});
+ document.getElementById('percentage').textContent=pct+'%';document.getElementById('bar').style.width=pct+'%';document.getElementById('count').textContent=`${completed} of ${habits.length} completed`;
+ const streak=currentStreak();document.getElementById('streak').textContent=streak+' '+(streak===1?'day':'days');
+ const days=Array.from({length:7},(_,i)=>dateOffset(i-6));const vals=days.map(completionFor);const avg=vals.length?Math.round(vals.reduce((a,b)=>a+b,0)/vals.length):0;document.getElementById('weekTotal').textContent=avg+'%';
+ const chart=document.getElementById('weeklyChart');chart.replaceChildren();days.forEach((day,i)=>{const col=document.createElement('div');col.className='day';const value=document.createElement('b');value.textContent=vals[i]+'%';const track=document.createElement('div');track.className='track';const fill=document.createElement('div');fill.className='fill';fill.style.height=vals[i]+'%';track.append(fill);const label=document.createElement('small');label.textContent=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][new Date(day+'T12:00:00').getDay()];col.append(value,track,label);chart.append(col);});
+ document.getElementById('reminderTime').value=data.reminderTime;
+}
+document.getElementById('habitForm').addEventListener('submit',e=>{e.preventDefault();const input=document.getElementById('habitName');if(!input.value.trim()){input.focus();return;}addHabit(input.value);input.value='';input.focus();});
+document.getElementById('exportButton').addEventListener('click',()=>{const blob=new Blob([JSON.stringify({exportedAt:new Date().toISOString(),habits},null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='habitflow-backup.json';a.click();URL.revokeObjectURL(url);});
+let reminderTimer=null;function scheduleReminder(){if(reminderTimer)clearInterval(reminderTimer);const status=document.getElementById('reminderStatus');if(!('Notification'in window)){status.textContent='Notifications are not supported by this browser.';return;}if(Notification.permission!=='granted'){status.textContent='Notifications are not enabled. Tap Enable browser reminder and allow notifications.';return;}reminderTimer=setInterval(()=>{const now=new Date(),[hh,mm]=data.reminderTime.split(':').map(Number);if(now.getHours()===hh&&now.getMinutes()===mm){new Notification('HabitFlow reminder',{body:'A little progress today goes a long way. Check your habits!'});}},30000);status.textContent='Reminder set for '+data.reminderTime+'. Keep HabitFlow open for notifications.';}
+document.getElementById('reminderTime').addEventListener('change',e=>{data.reminderTime=e.target.value;persist();scheduleReminder();});
+document.getElementById('reminderButton').addEventListener('click',async()=>{if(!('Notification'in window)){alert('Your browser does not support notifications.');return;}try{const permission=await Notification.requestPermission();if(permission==='granted'){scheduleReminder();}else{document.getElementById('reminderStatus').textContent='Notification permission was not granted. You can enable it in browser site settings.';}}catch(e){document.getElementById('reminderStatus').textContent='Could not enable notifications in this browser.';}});
+render();if(Notification.permission==='granted')scheduleReminder();
+</script>
+</body>
+</html>
