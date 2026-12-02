@@ -1,0 +1,152 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#101827">
+<title>HabitFlow</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#101827;color:#f8fafc;
+ font-family:Arial,sans-serif;padding:24px 16px;
+}
+.app{max-width:480px;margin:auto}
+header{display:flex;justify-content:space-between;align-items:center}
+h1{font-size:27px;margin:8px 0}
+small,.muted{color:#94a3b8}
+.card{
+ background:#1e293b;padding:20px;border-radius:18px;
+ margin:20px 0;
+}
+.progress{
+ height:10px;background:#334155;border-radius:20px;
+ overflow:hidden;margin-top:14px
+}
+#bar{height:100%;width:0;background:#34d399;transition:.3s}
+input{
+ width:100%;padding:14px;border:1px solid #475569;
+ border-radius:10px;background:#0f172a;color:white;
+ margin:8px 0
+}
+button{
+ padding:12px 15px;border:0;border-radius:10px;
+ background:#34d399;color:#052e24;font-weight:bold;
+ cursor:pointer
+}
+.add{width:100%}
+.habit{
+ display:flex;align-items:center;gap:12px;
+ background:#1e293b;padding:15px;border-radius:13px;
+ margin:10px 0
+}
+.habit input{width:21px;height:21px;accent-color:#34d399}
+.habit span{flex:1}
+.habit.done span{text-decoration:line-through;color:#94a3b8}
+.delete{background:#475569;color:white;padding:8px}
+footer{text-align:center;color:#94a3b8;margin-top:30px}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+ <div>
+  <h1>🌱 HabitFlow</h1>
+  <small>Build better habits, every day.</small>
+ </div>
+ <span>✨</span>
+</header>
+
+<div class="card">
+ <small>TODAY'S PROGRESS</small>
+ <h2 id="percentage">0%</h2>
+ <div class="progress"><div id="bar"></div></div>
+ <p class="muted" id="count">0 of 0 completed</p>
+</div>
+
+<h3>My Daily Habits</h3>
+<div id="habits"></div>
+
+<div class="card">
+ <h3>Add a new habit +</h3>
+ <input id="habitName" placeholder="Example: Read 10 pages">
+ <button class="add" onclick="addHabit()">Add Habit</button>
+</div>
+
+<footer>Made with ❤️ using HabitFlow</footer>
+</div>
+
+<script>
+let habits = JSON.parse(localStorage.getItem("habits")) || [
+ {id:1,name:"Drink enough water",done:false},
+ {id:2,name:"Study for one hour",done:false},
+ {id:3,name:"Read 10 pages",done:false},
+ {id:4,name:"Daily exercise",done:false},
+ {id:5,name:"Sleep on time",done:false}
+];
+
+function save(){
+ localStorage.setItem("habits",JSON.stringify(habits));
+ render();
+}
+
+function addHabit(){
+ const input=document.getElementById("habitName");
+ const name=input.value.trim();
+ if(!name){alert("Please enter a habit!");return;}
+ habits.push({id:Date.now(),name:name,done:false});
+ input.value="";
+ save();
+}
+
+function toggleHabit(id){
+ habits=habits.map(h=>h.id===id?{...h,done:!h.done}:h);
+ save();
+}
+
+function deleteHabit(id){
+ habits=habits.filter(h=>h.id!==id);
+ save();
+}
+
+function render(){
+ const list=document.getElementById("habits");
+ list.innerHTML="";
+
+ habits.forEach(h=>{
+  const item=document.createElement("div");
+  item.className="habit"+(h.done?" done":"");
+
+  const check=document.createElement("input");
+  check.type="checkbox";
+  check.checked=h.done;
+  check.addEventListener("change",()=>toggleHabit(h.id));
+
+  const name=document.createElement("span");
+  name.textContent=h.name;
+
+  const del=document.createElement("button");
+  del.className="delete";
+  del.textContent="×";
+  del.setAttribute("aria-label","Delete "+h.name);
+  del.addEventListener("click",()=>deleteHabit(h.id));
+
+  item.append(check,name,del);
+  list.appendChild(item);
+ });
+
+ const completed=habits.filter(h=>h.done).length;
+ const percent=habits.length?
+  Math.round(completed/habits.length*100):0;
+
+ document.getElementById("percentage").textContent=percent+"%";
+ document.getElementById("bar").style.width=percent+"%";
+ document.getElementById("count").textContent=
+  completed+" of "+habits.length+" completed";
+}
+
+render();
+</script>
+</body>
+</html>
